@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 
+const BASE_URL = "https://uvi-hotel-backend.onrender.com";
+
 interface Booking {
   _id: string;
   name: string;
@@ -15,38 +17,43 @@ interface Booking {
 
 export default function AdminBookings() {
 
+  const [authorized, setAuthorized] = useState(
+    () => localStorage.getItem("adminAuth") === "true"
+  );
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [search, setSearch] = useState("");
+
   // 🔐 LOGIN SYSTEM (password only once)
-  if (localStorage.getItem("adminAuth") !== "true") {
+  useEffect(() => {
+    if (authorized) return;
 
     const password = prompt("Enter Admin Password");
 
     if (password === "uviadmin123") {
-      localStorage.setItem("adminAuth","true");
+      localStorage.setItem("adminAuth", "true");
+      setAuthorized(true);
     } else {
       alert("Wrong Password");
       window.location.href = "/";
-      return null;
     }
-
-  }
-
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [search, setSearch] = useState("");
+  }, [authorized]);
 
   const totalRevenue = bookings.length * 2000;
 
   useEffect(() => {
-    axios.get("http://localhost:5002/api/booking")
+    if (!authorized) return;
+
+    axios.get(`${BASE_URL}/api/booking`)
       .then(res => setBookings(res.data))
       .catch(err => console.error(err));
-  }, []);
+  }, [authorized]);
 
   const deleteBooking = async (id:string) => {
 
     if(!confirm("Delete this booking?")) return;
 
     try{
-      await axios.delete(`http://localhost:5002/api/booking/${id}`);
+      await axios.delete(`${BASE_URL}/api/booking/${id}`);
       setBookings(bookings.filter(b => b._id !== id));
     }
     catch{
@@ -77,6 +84,10 @@ export default function AdminBookings() {
     b.name.toLowerCase().includes(search.toLowerCase()) ||
     b.phone.includes(search)
   );
+
+  if (!authorized) {
+    return null;
+  }
 
   return (
 
