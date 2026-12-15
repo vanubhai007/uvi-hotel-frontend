@@ -62,13 +62,19 @@ export default function AdminBookings() {
 
   };
 
-  const updateStatus = (id:string,status:string) => {
+  const updateStatus = async (id:string,status:string) => {
 
-    setBookings(
-      bookings.map(b =>
-        b._id === id ? {...b,status} : b
-      )
-    );
+    try {
+      await axios.patch(`${BASE_URL}/api/booking/${id}`, { status });
+
+      setBookings(
+        bookings.map(b =>
+          b._id === id ? {...b,status} : b
+        )
+      );
+    } catch {
+      alert("Status update failed");
+    }
 
   };
 
